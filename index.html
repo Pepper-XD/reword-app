@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ReWord</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
+:root {
+  --bg:#080810;--surface:#0f0f1a;--card:#13131f;--border:#1e1e30;
+  --accent:#c8f060;--accent2:#60c8f0;--accent3:#f060c8;--accent4:#f0a060;
+  --text:#ededf5;--muted:#5a5a72;--muted2:#3a3a52;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 50% at 20% 20%,rgba(200,240,96,.05) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 80% 80%,rgba(96,200,240,.05) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 60% 30%,rgba(240,96,200,.03) 0%,transparent 50%);pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* --- APP SHELL --- */
+.app-shell{position:relative;z-index:1;display:flex;min-height:100vh;}
+
+/* --- SIDEBAR --- */
+.sidebar{width:300px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;transition:transform .3s ease;}
+.sidebar-header{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.sidebar-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+.clear-history-btn{font-size:11px;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.clear-history-btn:hover{color:#f09090;border-color:rgba(240,96,96,.4);}
+.history-list{flex:1;overflow-y:auto;padding:12px 8px;}
+.history-list::-webkit-scrollbar{width:4px;}
+.history-list::-webkit-scrollbar-track{background:transparent;}
+.history-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.history-empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;}
+.history-empty svg{margin-bottom:12px;opacity:.3;}
+.history-item{padding:12px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:all .2s;margin-bottom:4px;}
+.history-item:hover{background:var(--card);border-color:var(--border);}
+.history-item.active{background:var(--card);border-color:var(--muted2);}
+.history-item-langs{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.history-lang-tag{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--border);padding:2px 7px;border-radius:4px;}
+.history-lang-arrow{color:var(--muted2);font-size:10px;}
+.history-tone-tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500;}
+.history-item-source{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.history-item-result{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-item-time{font-size:10px;color:var(--muted2);margin-top:5px;}
+.history-item-delete{float:right;background:transparent;border:none;color:var(--muted2);cursor:pointer;padding:2px 4px;border-radius:4px;font-size:12px;line-height:1;transition:color .2s;margin-top:-2px;}
+.history-item-delete:hover{color:#f09090;}
+
+/* --- MAIN --- */
+.main{flex:1;padding:40px 32px 80px;max-width:800px;}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:40px;animation:fadeDown .6s ease both;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;letter-spacing:-1px;display:flex;align-items:center;gap:10px;}
+.logo-dot{width:10px;height:10px;background:var(--accent);border-radius:50%;animation:pulse 2s ease infinite;}
+.tagline{font-size:13px;color:var(--muted);letter-spacing:.04em;}
+.lang-bar{display:flex;align-items:center;gap:12px;margin-bottom:20px;animation:fadeUp .6s .1s ease both;}
+.lang-select{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 14px;border-radius:10px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a5a72' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;transition:border-color .2s,box-shadow .2s;}
+.lang-select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,240,96,.1);}
+.swap-btn{width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.swap-btn:hover{border-color:var(--accent2);color:var(--accent2);transform:rotate(180deg);}
+.api-key-section{margin-bottom:20px;animation:fadeUp .6s .08s ease both;}
+.api-key-row{display:flex;align-items:center;gap:10px;}
+.api-key-input{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:10px 14px;border-radius:10px;transition:border-color .2s,box-shadow .2s;letter-spacing:.03em;}
+.api-key-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,240,96,.1);}
+.api-key-input::placeholder{color:var(--muted);}
+.api-key-hint{font-size:11px;color:var(--muted);margin-top:6px;}
+.api-key-hint a{color:var(--accent2);text-decoration:none;}
+.api-key-hint a:hover{text-decoration:underline;}
+.key-status{width:8px;height:8px;border-radius:50%;background:var(--muted2);flex-shrink:0;transition:background .3s;}
+.key-status.ok{background:#60f0a0;}
+.tone-label{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.tone-pills{display:flex;flex-wrap:wrap;gap:8px;}
+.tone-pill{padding:7px 16px;border-radius:100px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.tone-pill:hover{border-color:var(--muted2);color:var(--text);}
+.tone-pill.active{border-color:transparent;color:var(--bg);font-weight:500;}
+.tone-pill[data-tone="none"].active{background:var(--text);}
+.tone-pill[data-tone="formal"].active{background:var(--accent2);}
+.tone-pill[data-tone="casual"].active{background:var(--accent);}
+.tone-pill[data-tone="flirty"].active{background:var(--accent3);}
+.tone-pill[data-tone="angry"].active{background:#f06060;}
+.tone-pill[data-tone="poetic"].active{background:#a060f0;color:white;}
+.tone-pill[data-tone="sarcastic"].active{background:var(--accent4);}
+.tone-pill[data-tone="professional"].active{background:#60f0a0;}
+.translate-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;animation:fadeUp .6s .2s ease both;}
+@media(max-width:600px){.translate-grid{grid-template-columns:1fr;}}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .2s;}
+.panel:focus-within{border-color:var(--muted2);}
+.panel-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.05em;text-transform:uppercase;}
+.panel-actions{display:flex;gap:6px;}
+.icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.icon-btn:hover{background:var(--border);color:var(--text);}
+.icon-btn.copied{border-color:var(--accent);color:var(--accent);}
+textarea{width:100%;min-height:200px;background:transparent;border:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.7;padding:16px;resize:vertical;outline:none;}
+textarea::placeholder{color:var(--muted);}
+.output-text{min-height:200px;padding:16px;font-size:15px;line-height:1.7;color:var(--text);white-space:pre-wrap;word-break:break-word;}
+.output-text.empty{color:var(--muted);font-style:italic;}
+.char-count{padding:8px 16px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);text-align:right;}
+.translate-wrap{display:flex;justify-content:center;margin:20px 0;animation:fadeUp .6s .25s ease both;}
+.translate-btn{display:flex;align-items:center;gap:10px;padding:14px 36px;background:var(--accent);color:var(--bg);border:none;border-radius:100px;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;cursor:pointer;transition:all .2s;letter-spacing:.01em;position:relative;overflow:hidden;}
+.translate-btn::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.15);opacity:0;transition:opacity .2s;}
+.translate-btn:hover::before{opacity:1;}
+.translate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(200,240,96,.3);}
+.translate-btn:active{transform:translateY(0);}
+.translate-btn.loading{pointer-events:none;background:var(--muted2);color:var(--muted);}
+.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.2);border-top-color:var(--bg);border-radius:50%;animation:spin .6s linear infinite;display:none;}
+.translate-btn.loading .spinner{display:block;}
+.translate-btn.loading .btn-text{opacity:.5;}
+.tone-badge{display:none;margin:0 16px 12px;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:500;align-items:center;gap:6px;width:fit-content;}
+.tone-badge.visible{display:flex;}
+.error-msg{display:none;padding:12px 16px;background:rgba(240,96,96,.1);border:1px solid rgba(240,96,96,.3);border-radius:10px;color:#f09090;font-size:13px;margin-top:12px;animation:fadeUp .3s ease;}
+.error-msg.visible{display:block;}
+.detect-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:rgba(96,200,240,.12);border:1px solid rgba(96,200,240,.25);border-radius:6px;font-size:11px;color:var(--accent2);margin-left:8px;opacity:0;transition:opacity .3s;}
+.detect-badge.visible{opacity:1;}
+.back-translation{margin-top:16px;animation:fadeUp .5s ease both;display:none;}
+.back-translation.visible{display:block;}
+.back-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+.back-panel-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.back-panel-label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.05em;text-transform:uppercase;}
+.back-icon{width:18px;height:18px;color:var(--accent4);}
+.accuracy-badge{padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600;letter-spacing:.03em;}
+.accuracy-high{background:rgba(96,240,160,.15);color:#60f0a0;border:1px solid rgba(96,240,160,.3);}
+.accuracy-mid{background:rgba(240,160,96,.15);color:var(--accent4);border:1px solid rgba(240,160,96,.3);}
+.accuracy-low{background:rgba(240,96,96,.15);color:#f09090;border:1px solid rgba(240,96,96,.3);}
+.back-text{padding:14px 16px;font-size:14px;line-height:1.7;color:var(--text);}
+.back-text.loading{color:var(--muted);font-style:italic;}
+.accuracy-bar-wrap{padding:0 16px 14px;display:flex;align-items:center;gap:10px;}
+.accuracy-bar-bg{flex:1;height:4px;background:var(--border);border-radius:4px;overflow:hidden;}
+.accuracy-bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.accuracy-pct{font-size:11px;color:var(--muted);width:32px;text-align:right;}
+.speak-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.speak-btn:hover{background:var(--border);color:var(--accent2);}
+.speak-btn.speaking{border-color:var(--accent2);color:var(--accent2);animation:speakPulse 1s ease infinite;}
+.pronunciation{display:none;border-top:1px solid var(--border);padding:10px 16px;background:rgba(96,200,240,.04);}
+.pronunciation.visible{display:block;}
+.pronunciation-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:500;}
+.pronunciation-text{font-size:13px;color:var(--accent2);font-style:italic;line-height:1.6;}
+.tone-section{margin-bottom:20px;animation:fadeUp .6s .12s ease both;}
+.tone-note{font-size:11px;color:var(--muted);margin-top:8px;}
+
+/* --- MOBILE HISTORY TOGGLE --- */
+.history-toggle{display:none;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 16px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--muted);margin-bottom:20px;transition:all .2s;}
+.history-toggle:hover{border-color:var(--muted2);color:var(--text);}
+.history-count-badge{background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;border-radius:100px;padding:1px 6px;min-width:18px;text-align:center;}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+@keyframes speakPulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:translateX(0);}}
+
+@media(max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%);box-shadow:4px 0 32px rgba(0,0,0,.5);}
+  .sidebar.open{transform:translateX(0);}
+  .history-toggle{display:flex;}
+  .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;}
+  .sidebar-overlay.visible{display:block;}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="app-shell">
+  <!-- HISTORY SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">History</div>
+      <button class="clear-history-btn" id="clearHistoryBtn">Clear all</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty" id="historyEmpty">
+        <svg width="32" height="32" fill="none" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div>No translations yet.<br>Your history will appear here.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <header>
+      <div class="logo"><div class="logo-dot"></div>ReWord</div>
+      <div class="tagline">Translate · Transform · Express</div>
+    </header>
+
+    <!-- Mobile history toggle -->
+    <button class="history-toggle" id="historyToggle">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Translation History
+      <span class="history-count-badge" id="historyCountBadge">0</span>
+    </button>
+
+    <div class="lang-bar">
+      <select class="lang-select" id="fromLang">
+        <option value="auto">Detect Language</option>
+        <option value="af">Afrikaans</option>
+        <option value="sq">Albanian</option>
+        <option value="am">Amharic</option>
+        <option value="ar">Arabic</option>
+        <option value="hy">Armenian</option>
+        <option value="as">Assamese</option>
+        <option value="ay">Aymara</option>
+        <option value="az">Azerbaijani</option>
+        <option value="bm">Bambara</option>
+        <option value="eu">Basque</option>
+        <option value="be">Belarusian</option>
+        <option value="bn">Bengali</option>
+        <option value="bho">Bhojpuri</option>
+        <option value="bs">Bosnian</option>
+        <option value="bg">Bulgarian</option>
+        <option value="ca">Catalan</option>
+        <option value="ceb">Cebuano</option>
+        <option value="zh">Chinese (Simplified)</option>
+        <option value="zh-TW">Chinese (Traditional)</option>
+        <option value="co">Corsican</option>
+        <option value="hr">Croatian</option>
+        <option value="cs">Czech</option>
+        <option value="da">Danish</option>
+        <option value="dv">Dhivehi</option>
+        <option value="doi">Dogri</option>
+        <option value="nl">Dutch</option>
+        <option value="en">English</option>
+        <option value="eo">Esperanto</option>
+        <option value="et">Estonian</option>
+        <option value="ee">Ewe</option>
+        <option value="fil">Filipino</option>
+        <option value="fi">Finnish</option>
+        <option value="fr">French</option>
+        <option value="fy">Frisian</option>
+        <option value="gl">Galician</option>
+        <option value="ka">Georgian</option>
+        <option value="de">German</option>
+        <option value="el">Greek</option>
+        <option value="gn">Guarani</option>
+        <option value="gu">Gujarati</option>
+        <option value="ht">Haitian Creole</option>
+        <option value="ha">Hausa</option>
+        <option value="haw">Hawaiian</option>
+        <option value="he">Hebrew</option>
+        <option value="hi">Hindi</option>
+        <option value="hmn">Hmong</option>
+        <option value="hu">Hungarian</option>
+        <option value="is">Icelandic</option>
+        <option value="ig">Igbo</option>
+        <option value="ilo">Ilocano</option>
+        <option value="id">Indonesian</option>
+        <option value="ga">Irish</option>
+        <option value="it">Italian</option>
+        <option value="ja">Japanese</option>
+        <option value="jv">Javanese</option>
+        <option value="kn">Kannada</option>
+        <option value="kk">Kazakh</option>
+        <option value="km">Khmer</option>
+        <option value="rw">Kinyarwanda</option>
+        <option value="gom">Konkani</option>
+        <option value="ko">Korean</option>
+        <option value="kri">Krio</option>
+        <option value="ku">Kurdish (Kurmanji)</option>
+        <option value="ckb">Kurdish (Sorani)</option>
+        <option value="ky">Kyrgyz</option>
+        <option value="lo">Lao</option>
+        <option value="la">Latin</option>
+        <option value="lv">Latvian</option>
+        <option value="ln">Lingala</option>
+        <option value="lt">Lithuanian</option>
+        <option value="lg">Luganda</option>
+        <option value="lb">Luxembourgish</option>
+        <option value="mk">Macedonian</option>
+        <option value="mai">Maithili</option>
+        <option value="mg">Malagasy</option>
+        <option value="ms">Malay</option>
+        <option value="ml">Malayalam</option>
+        <option value="mt">Maltese</option>
+        <option value="mi">Maori</option>
+        <option value="mr">Marathi</option>
+        <option value="mni-Mtei">Meitei (Manipuri)</option>
+        <option value="lus">Mizo</option>
+        <option value="mn">Mongolian</option>
+        <option value="my">Myanmar (Burmese)</option>
+        <option value="ne">Nepali</option>
+        <option value="no">Norwegian</option>
+        <option value="ny">Nyanja (Chichewa)</option>
+        <option value="or">Odia (Oriya)</option>
+        <option value="om">Oromo</option>
+        <option value="ps">Pashto</option>
+        <option value="fa">Persian</option>
+        <option value="pl">Polish</option>
+        <option value="pt">Portuguese</option>
+        <option value="pa">Punjabi</option>
+        <option value="qu">Quechua</option>
+        <option value="ro">Romanian</option>
+        <option value="ru">Russian</option>
+        <option value="sm">Samoan</option>
+        <option value="sa">Sanskrit</option>
+        <option value="gd">Scots Gaelic</option>
+        <option value="nso">Sepedi</option>
+        <option value="sr">Serbian</option>
+        <option value="st">Sesotho</option>
+        <option value="sn">Shona</option>
+        <option value="sd">Sindhi</option>
+        <option value="si">Sinhala</option>
+        <option value="sk">Slovak</option>
+        <option value="sl">Slovenian</option>
+        <option value="so">Somali</option>
+        <option value="es">Spanish</option>
+        <option value="su">Sundanese</option>
+        <option value="sw">Swahili</option>
+        <option value="sv">Swedish</option>
+        <option value="tl">Tagalog (Filipino)</option>
+        <option value="tg">Tajik</option>
+        <option value="ta">Tamil</option>
+        <option value="tt">Tatar</option>
+        <option value="te">Telugu</option>
+        <option value="th">Thai</option>
+        <option value="ti">Tigrinya</option>
+        <option value="ts">Tsonga</option>
+        <option value="tr">Turkish</option>
+        <option value="tk">Turkmen</option>
+        <option value="ak">Twi (Akan)</option>
+        <option value="uk">Ukrainian</option>
+        <option value="ur">Urdu</option>
+        <option value="ug">Uyghur</option>
+        <option value="uz">Uzbek</option>
+        <option value="vi">Vietnamese</option>
+        <option value="cy">Welsh</option>
+        <option value="xh">Xhosa</option>
+        <option value="yi">Yiddish</option>
+        <option value="yo">Yoruba</option>
+        <option value="zu">Zulu</option>
+      </select>
+      <button class="swap-btn" id="swapBtn" title="Swap languages">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <select class="lang-select" id="toLang">
+        <option value="af">Afrikaans</option>
+        <option value="sq">Albanian</option>
+        <option value="am">Amharic</option>
+        <option value="ar">Arabic</option>
+        <option value="hy">Armenian</option>
+        <option value="as">Assamese</option>
+        <option value="ay">Aymara</option>
+        <option value="az">Azerbaijani</option>
+        <option value="bm">Bambara</option>
+        <option value="eu">Basque</option>
+        <option value="be">Belarusian</option>
+        <option value="bn">Bengali</option>
+        <option value="bho">Bhojpuri</option>
+        <option value="bs">Bosnian</option>
+        <option value="bg">Bulgarian</option>
+        <option value="ca">Catalan</option>
+        <option value="ceb">Cebuano</option>
+        <option value="zh">Chinese (Simplified)</option>
+        <option value="zh-TW">Chinese (Traditional)</option>
+        <option value="co">Corsican</option>
+        <option value="hr">Croatian</option>
+        <option value="cs">Czech</option>
+        <option value="da">Danish</option>
+        <option value="dv">Dhivehi</option>
+        <option value="doi">Dogri</option>
+        <option value="nl">Dutch</option>
+        <option value="en">English</option>
+        <option value="eo">Esperanto</option>
+        <option value="et">Estonian</option>
+        <option value="ee">Ewe</option>
+        <option value="fil">Filipino</option>
+        <option value="fi">Finnish</option>
+        <option value="fr">French</option>
+        <option value="fy">Frisian</option>
+        <option value="gl">Galician</option>
+        <option value="ka">Georgian</option>
+        <option value="de">German</option>
+        <option value="el">Greek</option>
+        <option value="gn">Guarani</option>
+        <option value="gu">Gujarati</option>
+        <option value="ht">Haitian Creole</option>
+        <option value="ha">Hausa</option>
+        <option value="haw">Hawaiian</option>
+        <option value="he">Hebrew</option>
+        <option value="hi">Hindi</option>
+        <option value="hmn">Hmong</option>
+        <option value="hu">Hungarian</option>
+        <option value="is">Icelandic</option>
+        <option value="ig">Igbo</option>
+        <option value="ilo">Ilocano</option>
+        <option value="id">Indonesian</option>
+        <option value="ga">Irish</option>
+        <option value="it">Italian</option>
+        <option value="ja">Japanese</option>
+        <option value="jv">Javanese</option>
+        <option value="kn">Kannada</option>
+        <option value="kk">Kazakh</option>
+        <option value="km">Khmer</option>
+        <option value="rw">Kinyarwanda</option>
+        <option value="gom">Konkani</option>
+        <option value="ko">Korean</option>
+        <option value="kri">Krio</option>
+        <option value="ku">Kurdish (Kurmanji)</option>
+        <option value="ckb">Kurdish (Sorani)</option>
+        <option value="ky">Kyrgyz</option>
+        <option value="lo">Lao</option>
+        <option value="la">Latin</option>
+        <option value="lv">Latvian</option>
+        <option value="ln">Lingala</option>
+        <option value="lt">Lithuanian</option>
+        <option value="lg">Luganda</option>
+        <option value="lb">Luxembourgish</option>
+        <option value="mk">Macedonian</option>
+        <option value="mai">Maithili</option>
+        <option value="mg">Malagasy</option>
+        <option value="ms">Malay</option>
+        <option value="ml">Malayalam</option>
+        <option value="mt">Maltese</option>
+        <option value="mi">Maori</option>
+        <option value="mr">Marathi</option>
+        <option value="mni-Mtei">Meitei (Manipuri)</option>
+        <option value="lus">Mizo</option>
+        <option value="mn">Mongolian</option>
+        <option value="my">Myanmar (Burmese)</option>
+        <option value="ne">Nepali</option>
+        <option value="no">Norwegian</option>
+        <option value="ny">Nyanja (Chichewa)</option>
+        <option value="or">Odia (Oriya)</option>
+        <option value="om">Oromo</option>
+        <option value="ps">Pashto</option>
+        <option value="fa">Persian</option>
+        <option value="pl">Polish</option>
+        <option value="pt">Portuguese</option>
+        <option value="pa">Punjabi</option>
+        <option value="qu">Quechua</option>
+        <option value="ro">Romanian</option>
+        <option value="ru">Russian</option>
+        <option value="sm">Samoan</option>
+        <option value="sa">Sanskrit</option>
+        <option value="gd">Scots Gaelic</option>
+        <option value="nso">Sepedi</option>
+        <option value="sr">Serbian</option>
+        <option value="st">Sesotho</option>
+        <option value="sn">Shona</option>
+        <option value="sd">Sindhi</option>
+        <option value="si">Sinhala</option>
+        <option value="sk">Slovak</option>
+        <option value="sl">Slovenian</option>
+        <option value="so">Somali</option>
+        <option value="es">Spanish</option>
+        <option value="su">Sundanese</option>
+        <option value="sw">Swahili</option>
+        <option value="sv">Swedish</option>
+        <option value="tl">Tagalog (Filipino)</option>
+        <option value="tg">Tajik</option>
+        <option value="ta">Tamil</option>
+        <option value="tt">Tatar</option>
+        <option value="te">Telugu</option>
+        <option value="th">Thai</option>
+        <option value="ti">Tigrinya</option>
+        <option value="ts">Tsonga</option>
+        <option value="tr">Turkish</option>
+        <option value="tk">Turkmen</option>
+        <option value="ak">Twi (Akan)</option>
+        <option value="uk">Ukrainian</option>
+        <option value="ur" selected>Urdu</option>
+        <option value="ug">Uyghur</option>
+        <option value="uz">Uzbek</option>
+        <option value="vi">Vietnamese</option>
+        <option value="cy">Welsh</option>
+        <option value="xh">Xhosa</option>
+        <option value="yi">Yiddish</option>
+        <option value="yo">Yoruba</option>
+        <option value="zu">Zulu</option>
+      </select>
+    </div>
+
+    <div class="tone-section">
+      <div class="tone-label">Tone</div>
+      <div class="tone-pills">
+        <button class="tone-pill active" data-tone="none">✦ Default</button>
+        <button class="tone-pill" data-tone="formal">🎩 Formal</button>
+        <button class="tone-pill" data-tone="casual">😎 Casual</button>
+        <button class="tone-pill" data-tone="flirty">💘 Flirty</button>
+        <button class="tone-pill" data-tone="angry">🔥 Angry</button>
+        <button class="tone-pill" data-tone="poetic">🌙 Poetic</button>
+        <button class="tone-pill" data-tone="sarcastic">😏 Sarcastic</button>
+        <button class="tone-pill" data-tone="professional">💼 Professional</button>
+      </div>
+      <div class="tone-note" id="toneNote">⚡ Tones are applied instantly — no API, no internet, no limits.</div>
+    </div>
+
+    <div class="translate-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Source <span class="detect-badge" id="detectBadge">● <span id="detectedLang"></span></span></span>
+          <div class="panel-actions">
+            <button class="icon-btn" id="clearBtn" title="Clear">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <textarea id="inputText" placeholder="Type or paste your text here…" maxlength="2000"></textarea>
+        <div class="char-count"><span id="charCount">0</span> / 2000</div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span>Translation</span>
+          <div class="panel-actions">
+            <button class="speak-btn" id="speakBtn" title="Listen to pronunciation">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <button class="icon-btn" id="copyBtn" title="Copy translation">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="tone-badge" id="toneBadge"></div>
+        <div class="output-text empty" id="outputText">Translation will appear here…</div>
+        <div class="pronunciation" id="pronunciation">
+          <div class="pronunciation-label">Pronunciation</div>
+          <div class="pronunciation-text" id="pronunciationText"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="translate-wrap">
+      <button class="translate-btn" id="translateBtn">
+        <div class="spinner"></div>
+        <span class="btn-text">Translate</span>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="back-translation" id="backTranslation">
+      <div class="back-panel">
+        <div class="back-panel-header">
+          <div class="back-panel-label">
+            <svg class="back-icon" fill="none" viewBox="0 0 24 24"><path d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back-translation check
+          </div>
+          <span class="accuracy-badge" id="accuracyBadge"></span>
+        </div>
+        <div class="back-text" id="backText"></div>
+        <div class="accuracy-bar-wrap">
+          <div class="accuracy-bar-bg"><div class="accuracy-bar-fill" id="accuracyBar"></div></div>
+          <div class="accuracy-pct" id="accuracyPct"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </main>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let selectedTone = 'none';
+let lastTranslation = '';
+let historyItems = [];
+let activeHistoryId = null;
+
+// ── DOM REFS ───────────────────────────────────────────────
+const backTranslation  = document.getElementById('backTranslation');
+const backText         = document.getElementById('backText');
+const accuracyBadge    = document.getElementById('accuracyBadge');
+const accuracyBar      = document.getElementById('accuracyBar');
+const accuracyPct      = document.getElementById('accuracyPct');
+const speakBtn         = document.getElementById('speakBtn');
+const pronunciation    = document.getElementById('pronunciation');
+const pronunciationText= document.getElementById('pronunciationText');
+const inputText        = document.getElementById('inputText');
+const outputText       = document.getElementById('outputText');
+const fromLang         = document.getElementById('fromLang');
+const toLang           = document.getElementById('toLang');
+const swapBtn          = document.getElementById('swapBtn');
+const clearBtn         = document.getElementById('clearBtn');
+const copyBtn          = document.getElementById('copyBtn');
+const translateBtn     = document.getElementById('translateBtn');
+const charCount        = document.getElementById('charCount');
+const errorMsg         = document.getElementById('errorMsg');
+const toneBadge        = document.getElementById('toneBadge');
+const detectBadge      = document.getElementById('detectBadge');
+const detectedLang     = document.getElementById('detectedLang');
+const historyList      = document.getElementById('historyList');
+const historyEmpty     = document.getElementById('historyEmpty');
+const clearHistoryBtn  = document.getElementById('clearHistoryBtn');
+const historyToggle    = document.getElementById('historyToggle');
+const historyCountBadge= document.getElementById('historyCountBadge');
+const sidebar          = document.getElementById('sidebar');
+const sidebarOverlay   = document.getElementById('sidebarOverlay');
+
+// ── CONSTANTS ──────────────────────────────────────────────
+const ROMANIZATION_HINT = {
+  ur:'(tap 🔊 to hear it spoken)',ar:'(tap 🔊 to hear Arabic)',
+  zh:'(tap 🔊 to hear Mandarin)',ja:'(tap 🔊 to hear Japanese)',
+  ko:'(tap 🔊 to hear Korean)',hi:'(tap 🔊 to hear Hindi)',
+  fa:'(tap 🔊 to hear Persian)',ru:'(tap 🔊 to hear Russian)',
+};
+const GTTS_LANG = {
+  af:'af',sq:'sq',am:'am',ar:'ar',hy:'hy',as:'as',ay:'ay',az:'az',bm:'bm',eu:'eu',
+  be:'be',bn:'bn',bho:'bho',bs:'bs',bg:'bg',ca:'ca',ceb:'ceb',zh:'zh-CN','zh-TW':'zh-TW',
+  co:'co',hr:'hr',cs:'cs',da:'da',dv:'dv',doi:'doi',nl:'nl',en:'en',eo:'eo',et:'et',
+  ee:'ee',fil:'fil',fi:'fi',fr:'fr',fy:'fy',gl:'gl',ka:'ka',de:'de',el:'el',gn:'gn',
+  gu:'gu',ht:'ht',ha:'ha',haw:'haw',he:'he',hi:'hi',hmn:'hmn',hu:'hu',is:'is',ig:'ig',
+  ilo:'ilo',id:'id',ga:'ga',it:'it',ja:'ja',jv:'jv',kn:'kn',kk:'kk',km:'km',rw:'rw',
+  gom:'gom',ko:'ko',kri:'kri',ku:'ku',ckb:'ckb',ky:'ky',lo:'lo',la:'la',lv:'lv',ln:'ln',
+  lt:'lt',lg:'lg',lb:'lb',mk:'mk',mai:'mai',mg:'mg',ms:'ms',ml:'ml',mt:'mt',mi:'mi',
+  mr:'mr','mni-Mtei':'mni-Mtei',lus:'lus',mn:'mn',my:'my',ne:'ne',no:'no',ny:'ny',
+  or:'or',om:'om',ps:'ps',fa:'fa',pl:'pl',pt:'pt',pa:'pa',qu:'qu',ro:'ro',ru:'ru',
+  sm:'sm',sa:'sa',gd:'gd',nso:'nso',sr:'sr',st:'st',sn:'sn',sd:'sd',si:'si',sk:'sk',
+  sl:'sl',so:'so',es:'es',su:'su',sw:'sw',sv:'sv',tl:'tl',tg:'tg',ta:'ta',tt:'tt',
+  te:'te',th:'th',ti:'ti',ts:'ts',tr:'tr',tk:'tk',ak:'ak',uk:'uk',ur:'ur',ug:'ug',
+  uz:'uz',vi:'vi',cy:'cy',xh:'xh',yi:'yi',yo:'yo',zu:'zu',
+};
+const TONE_META = {
+  none:        {label:'Default',         color:'#ededf5', bg:'rgba(255,255,255,0.08)'},
+  formal:      {label:'Formal',          color:'#60c8f0', bg:'rgba(96,200,240,0.12)'},
+  casual:      {label:'Casual',          color:'#0a0a0f', bg:'#c8f060'},
+  flirty:      {label:'Flirty 💘',       color:'#0a0a0f', bg:'#f060c8'},
+  angry:       {label:'Angry 🔥',        color:'#fff',    bg:'#f06060'},
+  poetic:      {label:'Poetic 🌙',       color:'#fff',    bg:'#a060f0'},
+  sarcastic:   {label:'Sarcastic 😏',    color:'#0a0a0f', bg:'#f0a060'},
+  professional:{label:'Professional 💼', color:'#0a0a0f', bg:'#60f0a0'},
+};
+const TONE_COLORS = {
+  none:'rgba(255,255,255,0.15)',formal:'rgba(96,200,240,0.3)',casual:'rgba(200,240,96,0.3)',
+  flirty:'rgba(240,96,200,0.3)',angry:'rgba(240,96,96,0.3)',poetic:'rgba(160,96,240,0.3)',
+  sarcastic:'rgba(240,160,96,0.3)',professional:'rgba(96,240,160,0.3)'
+};
+// ── PURE JS TONE ENGINE ────────────────────────────────────
+const TONE_ENGINE = {
+
+  formal: text => {
+    const swaps = [
+      [/\bwanna\b/gi,'wish to'],[/\bgonna\b/gi,'going to'],[/\bgotta\b/gi,'must'],
+      [/\bkinda\b/gi,'rather'],[/\bsorta\b/gi,'somewhat'],[/\blotta\b/gi,'a great deal of'],
+      [/\boutta\b/gi,'out of'],[/\bdunno\b/gi,'I do not know'],[/\byeah\b/gi,'indeed'],
+      [/\bnope\b/gi,'certainly not'],[/\byep\b/gi,'yes'],[/\bkk\b/gi,'very well'],
+      [/\bthanks\b/gi,'thank you'],[/\bthanx\b/gi,'thank you'],[/\bthx\b/gi,'thank you'],
+      [/\bbye\b/gi,'farewell'],[/\bhey\b/gi,'greetings'],[/\bhi\b/gi,'good day'],
+      [/\bhelp\b/gi,'assistance'],[/\bget\b/gi,'obtain'],[/\bshow\b/gi,'demonstrate'],
+      [/\btell\b/gi,'inform'],[/\bask\b/gi,'inquire'],[/\bneed\b/gi,'require'],
+      [/\bwant\b/gi,'desire'],[/\buse\b/gi,'utilise'],[/\bstart\b/gi,'commence'],
+      [/\bstop\b/gi,'cease'],[/\bmake\b/gi,'produce'],[/\bdo\b/g,'endeavour to'],
+      [/\bfind\b/gi,'ascertain'],[/\btry\b/gi,'attempt'],[/\bsee\b/gi,'observe'],
+      [/\bsay\b/gi,'state'],[/\bput\b/gi,'place'],[/\bbig\b/gi,'substantial'],
+      [/\bsmall\b/gi,'modest'],[/\bgood\b/gi,'commendable'],[/\bbad\b/gi,'unfavourable'],
+      [/\bfast\b/gi,'expeditious'],[/\bslow\b/gi,'unhurried'],[/\bold\b/gi,'longstanding'],
+      [/\bnew\b/gi,'novel'],[/\bfree\b/gi,'complimentary'],[/\bbusy\b/gi,'engaged'],
+      [/\bhappy\b/gi,'pleased'],[/\bsad\b/gi,'regrettable'],[/\bsure\b/gi,'certainly'],
+      [/\bmaybe\b/gi,'perhaps'],[/\bguess\b/gi,'surmise'],[/\banyway\b/gi,'nonetheless'],
+      [/\blook\b/gi,'observe'],[/\bthink\b/gi,'believe'],[/\bknow\b/gi,'understand'],
+      [/can't/gi,"cannot"],[/won't/gi,"will not"],[/don't/gi,"do not"],
+      [/isn't/gi,"is not"],[/aren't/gi,"are not"],[/didn't/gi,"did not"],
+      [/doesn't/gi,"does not"],[/wouldn't/gi,"would not"],[/shouldn't/gi,"should not"],
+      [/couldn't/gi,"could not"],[/I'm\b/gi,"I am"],[/it's\b/gi,"it is"],
+      [/that's\b/gi,"that is"],[/there's\b/gi,"there is"],[/we're\b/gi,"we are"],
+      [/you're\b/gi,"you are"],[/they're\b/gi,"they are"],[/I've\b/gi,"I have"],
+      [/we've\b/gi,"we have"],[/I'll\b/gi,"I shall"],[/we'll\b/gi,"we shall"],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    // Capitalise first letter of each sentence
+    out = out.replace(/(^\s*|[.!?]\s+)([a-z])/g, (m,p,l) => p + l.toUpperCase());
+    return out;
+  },
+
+  casual: text => {
+    const swaps = [
+      [/\bcannot\b/gi,"can't"],[/\bwill not\b/gi,"won't"],[/\bdo not\b/gi,"don't"],
+      [/\bis not\b/gi,"isn't"],[/\bare not\b/gi,"aren't"],[/\bdid not\b/gi,"didn't"],
+      [/\bdoes not\b/gi,"doesn't"],[/\bwould not\b/gi,"wouldn't"],[/\bcould not\b/gi,"couldn't"],
+      [/\bI am\b/gi,"I'm"],[/\bit is\b/gi,"it's"],[/\bthat is\b/gi,"that's"],
+      [/\bthere is\b/gi,"there's"],[/\bwe are\b/gi,"we're"],[/\byou are\b/gi,"you're"],
+      [/\bI have\b/gi,"I've"],[/\bI will\b/gi,"I'll"],[/\bgoing to\b/gi,"gonna"],
+      [/\bwant to\b/gi,"wanna"],[/\bhave to\b/gi,"gotta"],[/\bkind of\b/gi,"kinda"],
+      [/\bsort of\b/gi,"sorta"],[/\ba lot of\b/gi,"lots of"],[/\bvery\b/gi,"super"],
+      [/\bexcellent\b/gi,"awesome"],[/\bfantastic\b/gi,"amazing"],[/\bgreat\b/gi,"great"],
+      [/\bgood\b/gi,"cool"],[/\byes\b/gi,"yeah"],[/\bcertainly\b/gi,"totally"],
+      [/\bindeed\b/gi,"for sure"],[/\bhowever\b/gi,"but"],[/\bnevertheless\b/gi,"still"],
+      [/\btherefore\b/gi,"so"],[/\bfurthermore\b/gi,"also"],[/\bmoreover\b/gi,"plus"],
+      [/\bbeginning\b/gi,"start"],[/\bpurchase\b/gi,"buy"],[/\butilise\b/gi,"use"],
+      [/\brequire\b/gi,"need"],[/\bdesire\b/gi,"want"],[/\binquire\b/gi,"ask"],
+      [/\bcommence\b/gi,"start"],[/\bcease\b/gi,"stop"],[/\bdemonstrate\b/gi,"show"],
+      [/\binform\b/gi,"tell"],[/\bobtain\b/gi,"get"],[/\bascertain\b/gi,"find out"],
+      [/\battempt\b/gi,"try"],[/\bobserve\b/gi,"see"],[/\bstate\b/gi,"say"],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    // Add filler at start occasionally
+    const fillers = ['So, ','Hey, ','Look, ','Honestly, ','I mean, '];
+    if (out.length > 20 && Math.random() > 0.5) out = fillers[Math.floor(Math.random()*fillers.length)] + out.charAt(0).toLowerCase() + out.slice(1);
+    return out;
+  },
+
+  flirty: text => {
+    const swaps = [
+      [/\bgood\b/gi,'wonderful'],[/\bnice\b/gi,'gorgeous'],[/\bgreat\b/gi,'amazing'],
+      [/\bhappy\b/gi,'delighted'],[/\blike\b/gi,'adore'],[/\blove\b/gi,'absolutely love'],
+      [/\bwant\b/gi,'would love'],[/\bneed\b/gi,'crave'],[/\bthink\b/gi,'feel'],
+      [/\bsee\b/gi,'catch a glimpse of'],[/\btalk\b/gi,'chat'],[/\bmeet\b/gi,'meet up'],
+      [/\byes\b/gi,'absolutely~'],[/\bnot bad\b/gi,'pretty impressive'],
+      [/\byou\b/gi,'you 😏'],[/\bme\b/gi,'yours truly'],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    const outros = [' 😉',' 💫',' ✨',' 😘',' 💕'];
+    if (!out.match(/[😉💫✨😘💕]/)) out = out.trimEnd() + outros[Math.floor(Math.random()*outros.length)];
+    const intros = ['Oh, ','Well well, ','Funny you should say that — ','Between us, '];
+    if (out.length > 15 && Math.random() > 0.5) out = intros[Math.floor(Math.random()*intros.length)] + out.charAt(0).toLowerCase() + out.slice(1);
+    return out;
+  },
+
+  angry: text => {
+    const swaps = [
+      [/\bplease\b/gi,'NOW'],[/\bkindly\b/gi,'just'],[/\bwould you\b/gi,'you WILL'],
+      [/\bcould you\b/gi,'you NEED to'],[/\bmaybe\b/gi,'OBVIOUSLY'],[/\bperhaps\b/gi,'CLEARLY'],
+      [/\bI think\b/gi,'I KNOW'],[/\bI believe\b/gi,'it is OBVIOUS'],
+      [/\bsometimes\b/gi,'ALWAYS'],[/\ba little\b/gi,'COMPLETELY'],
+      [/\bslightly\b/gi,'ENTIRELY'],[/\bgood\b/gi,'barely acceptable'],
+      [/\bok\b/gi,'NOT ok'],[/\bnot great\b/gi,'absolutely UNACCEPTABLE'],
+      [/\bsorry\b/gi,'sorry (not sorry)'],[/\bthanks\b/gi,'finally'],
+      [/\bhappy\b/gi,'fed up'],[/\bfine\b/gi,'FINE. Whatever.'],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    // End with punctuation emphasis
+    out = out.trimEnd().replace(/[.!?]*$/, '!!');
+    const intros = ['Listen. ','Look. ','Enough. ','Seriously. ','I cannot believe '];
+    if (Math.random() > 0.4) out = intros[Math.floor(Math.random()*intros.length)] + out.charAt(0).toUpperCase() + out.slice(1);
+    return out;
+  },
+
+  poetic: text => {
+    const swaps = [
+      [/\bsun\b/gi,'golden sun'],[/\bmoon\b/gi,'silver moon'],[/\bstar(s?)\b/gi,'star$1 above'],
+      [/\bright\b/gi,'warm'],[/\bdark\b/gi,'shadowed'],[/\bnight\b/gi,'velvet night'],
+      [/\bday\b/gi,'dawning day'],[/\bheart\b/gi,'tender heart'],[/\beyes\b/gi,'searching eyes'],
+      [/\bhands\b/gi,'gentle hands'],[/\btime\b/gi,'fleeting time'],[/\blife\b/gi,'this fragile life'],
+      [/\bdream\b/gi,'waking dream'],[/\bsleep\b/gi,'sweet slumber'],[/\bwalk\b/gi,'wander'],
+      [/\brun\b/gi,'race through'],[/\bsee\b/gi,'behold'],[/\bhear\b/gi,'listen to'],
+      [/\bfeel\b/gi,'sense'],[/\bknow\b/gi,'understand in my soul'],[/\bthink\b/gi,'muse'],
+      [/\bsay\b/gi,'whisper'],[/\bspeak\b/gi,'softly speak'],[/\bcry\b/gi,'weep'],
+      [/\blaugh\b/gi,'bloom with laughter'],[/\blove\b/gi,'cherish'],
+      [/\bbeautiful\b/gi,'resplendent'],[/\bgood\b/gi,'gentle'],[/\bbad\b/gi,'sorrowful'],
+      [/\bbig\b/gi,'vast'],[/\bsmall\b/gi,'delicate'],[/\bold\b/gi,'ancient'],
+      [/\bnew\b/gi,'newly born'],[/\bquiet\b/gi,'hushed'],[/\bload\b/gi,'resounding'],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    // Add a poetic closer
+    const closers = [' — as all things must be.',' like a forgotten melody.',' carried gently on the wind.',' beneath an open sky.'];
+    if (out.length > 20 && !out.endsWith('.') && Math.random() > 0.5) {
+      out = out.trimEnd().replace(/[.!?,]*$/, '') + closers[Math.floor(Math.random()*closers.length)];
+    }
+    return out;
+  },
+
+  sarcastic: text => {
+    const swaps = [
+      [/\bgreat\b/gi,'oh great (amazing, really)'],[/\bgood\b/gi,'sure, "good"'],
+      [/\bperfect\b/gi,'oh, perfect — obviously'],[/\bfine\b/gi,'fine. Just fine.'],
+      [/\bexcellent\b/gi,'oh, excellent, naturally'],[/\bwonderful\b/gi,'wonderful, how shocking'],
+      [/\bof course\b/gi,'of course — because why not'],[/\bsure\b/gi,'yeah, sure'],
+      [/\byes\b/gi,'oh yes, absolutely'],[/\bno\b/gi,'oh no, what a surprise'],
+      [/\balways\b/gi,'always — without fail, naturally'],[/\bnever\b/gi,'never — shocker'],
+      [/\beveryone\b/gi,'everyone (apparently)'],[/\beasily\b/gi,'oh so easily'],
+      [/\bsimple\b/gi,'totally simple (sure)'],[/\bobviously\b/gi,'obviously — as if that helps'],
+      [/\bjust\b/gi,'oh, *just*'],[/\bonly\b/gi,'only (how reassuring)'],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    const intros = ['Oh wow. ','Right. ','Sure. ','Classic. ','Fascinating. ','What a surprise — '];
+    if (Math.random() > 0.4) out = intros[Math.floor(Math.random()*intros.length)] + out.charAt(0).toUpperCase() + out.slice(1);
+    // Add dry outro
+    const outros = [' Groundbreaking.',' Truly remarkable.',' Who could have seen this coming.',' Cool, cool, cool.'];
+    if (Math.random() > 0.5) out = out.trimEnd().replace(/[.!?]*$/, '') + outros[Math.floor(Math.random()*outros.length)];
+    return out;
+  },
+
+  professional: text => {
+    const swaps = [
+      [/\bI think\b/gi,'it is our position that'],[/\bI believe\b/gi,'we maintain that'],
+      [/\bI want\b/gi,'the objective is'],[/\bI need\b/gi,'the requirement is'],
+      [/\bwe want\b/gi,'our goal is'],[/\bwe need\b/gi,'we require'],
+      [/\bcan you\b/gi,'please'],[/\bcould you\b/gi,'kindly'],[/\bwould you\b/gi,'please'],
+      [/\bthanks\b/gi,'thank you'],[/\bsorry\b/gi,'we apologise'],
+      [/\bASAP\b/g,'at the earliest opportunity'],[/\bFYI\b/g,'for your information'],
+      [/\bBTW\b/g,'additionally'],[/\bIMO\b/g,'in our assessment'],
+      [/\bgood\b/gi,'satisfactory'],[/\bgreat\b/gi,'commendable'],[/\bawesome\b/gi,'excellent'],
+      [/\bbad\b/gi,'suboptimal'],[/\bwrong\b/gi,'requires correction'],
+      [/\bfix\b/gi,'resolve'],[/\bchange\b/gi,'modify'],[/\bstart\b/gi,'initiate'],
+      [/\bstop\b/gi,'discontinue'],[/\bend\b/gi,'conclude'],[/\bsend\b/gi,'deliver'],
+      [/\bshow\b/gi,'present'],[/\btell\b/gi,'advise'],[/\bask\b/gi,'request'],
+      [/\bget\b/gi,'obtain'],[/\buse\b/gi,'utilise'],[/\bbuy\b/gi,'procure'],
+      [/\bhappy\b/gi,'pleased'],[/\bupset\b/gi,'concerned'],[/\bworried\b/gi,'attentive to'],
+      [/\bproblem\b/gi,'challenge'],[/\bissue\b/gi,'matter'],[/\bbug\b/gi,'defect'],
+      [/can't/gi,"cannot"],[/won't/gi,"will not"],[/don't/gi,"do not"],
+      [/isn't/gi,"is not"],[/aren't/gi,"are not"],[/didn't/gi,"did not"],
+      [/I'm\b/gi,"I am"],[/it's\b/gi,"it is"],[/we're\b/gi,"we are"],
+    ];
+    let out = swaps.reduce((t,[p,r]) => t.replace(p,r), text);
+    // Professional closer
+    const closers = [' Please do not hesitate to follow up.',' We look forward to your response.',' Kindly confirm receipt at your convenience.',' Further details are available upon request.'];
+    if (out.length > 30 && Math.random() > 0.5) out = out.trimEnd().replace(/[.!?]*$/, '.') + ' ' + closers[Math.floor(Math.random()*closers.length)].trim();
+    return out;
+  },
+};
+
+function applyToneJS(text, tone) {
+  if (!TONE_ENGINE[tone]) return text;
+  return TONE_ENGINE[tone](text);
+}
+
+// ── HISTORY (localStorage) ─────────────────────────────────
+const STORAGE_KEY = 'reword_history_v1';
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    historyItems = raw ? JSON.parse(raw) : [];
+  } catch { historyItems = []; }
+  renderHistory();
+}
+
+function saveHistory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(historyItems)); } catch {}
+}
+
+function addToHistory(entry) {
+  // entry: { id, source, result, fromLang, toLang, tone, timestamp }
+  historyItems.unshift(entry);
+  if (historyItems.length > 100) historyItems = historyItems.slice(0, 100);
+  saveHistory();
+  renderHistory();
+}
+
+function deleteHistoryItem(id) {
+  historyItems = historyItems.filter(h => h.id !== id);
+  if (activeHistoryId === id) activeHistoryId = null;
+  saveHistory();
+  renderHistory();
+}
+
+function clearHistory() {
+  historyItems = [];
+  activeHistoryId = null;
+  saveHistory();
+  renderHistory();
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}
+
+const LANG_NAMES = {
+  af:'Afrikaans',sq:'Albanian',am:'Amharic',ar:'Arabic',hy:'Armenian',as:'Assamese',
+  ay:'Aymara',az:'Azerbaijani',bm:'Bambara',eu:'Basque',be:'Belarusian',bn:'Bengali',
+  bho:'Bhojpuri',bs:'Bosnian',bg:'Bulgarian',ca:'Catalan',ceb:'Cebuano',zh:'Chinese (Simp)',
+  'zh-TW':'Chinese (Trad)',co:'Corsican',hr:'Croatian',cs:'Czech',da:'Danish',
+  dv:'Dhivehi',doi:'Dogri',nl:'Dutch',en:'English',eo:'Esperanto',et:'Estonian',ee:'Ewe',
+  fil:'Filipino',fi:'Finnish',fr:'French',fy:'Frisian',gl:'Galician',ka:'Georgian',
+  de:'German',el:'Greek',gn:'Guarani',gu:'Gujarati',ht:'Haitian Creole',ha:'Hausa',
+  haw:'Hawaiian',he:'Hebrew',hi:'Hindi',hmn:'Hmong',hu:'Hungarian',is:'Icelandic',
+  ig:'Igbo',ilo:'Ilocano',id:'Indonesian',ga:'Irish',it:'Italian',ja:'Japanese',
+  jv:'Javanese',kn:'Kannada',kk:'Kazakh',km:'Khmer',rw:'Kinyarwanda',gom:'Konkani',
+  ko:'Korean',kri:'Krio',ku:'Kurdish',ckb:'Kurdish (Sorani)',ky:'Kyrgyz',lo:'Lao',
+  la:'Latin',lv:'Latvian',ln:'Lingala',lt:'Lithuanian',lg:'Luganda',lb:'Luxembourgish',
+  mk:'Macedonian',mai:'Maithili',mg:'Malagasy',ms:'Malay',ml:'Malayalam',mt:'Maltese',
+  mi:'Maori',mr:'Marathi','mni-Mtei':'Meitei',lus:'Mizo',mn:'Mongolian',my:'Myanmar',
+  ne:'Nepali',no:'Norwegian',ny:'Nyanja',or:'Odia',om:'Oromo',ps:'Pashto',fa:'Persian',
+  pl:'Polish',pt:'Portuguese',pa:'Punjabi',qu:'Quechua',ro:'Romanian',ru:'Russian',
+  sm:'Samoan',sa:'Sanskrit',gd:'Scots Gaelic',nso:'Sepedi',sr:'Serbian',st:'Sesotho',
+  sn:'Shona',sd:'Sindhi',si:'Sinhala',sk:'Slovak',sl:'Slovenian',so:'Somali',
+  es:'Spanish',su:'Sundanese',sw:'Swahili',sv:'Swedish',tl:'Tagalog',tg:'Tajik',
+  ta:'Tamil',tt:'Tatar',te:'Telugu',th:'Thai',ti:'Tigrinya',ts:'Tsonga',tr:'Turkish',
+  tk:'Turkmen',ak:'Twi',uk:'Ukrainian',ur:'Urdu',ug:'Uyghur',uz:'Uzbek',vi:'Vietnamese',
+  cy:'Welsh',xh:'Xhosa',yi:'Yiddish',yo:'Yoruba',zu:'Zulu',auto:'Auto',
+};
+function getLangName(c) {
+  const full = LANG_NAMES[c] || c.toUpperCase();
+  // return a short 2-4 char tag for the history pills
+  const short = {'zh-TW':'ZH-T','mni-Mtei':'MNIT','Haitian Creole':'HAT','Scots Gaelic':'GD'};
+  if (short[full]) return short[full];
+  return full.replace(/\s.*$/,'').slice(0,4).toUpperCase();
+}
+function getLangFullName(c) {
+  return LANG_NAMES[c] || c.toUpperCase();
+}
+
+function renderHistory() {
+  historyCountBadge.textContent = historyItems.length;
+  if (historyItems.length === 0) {
+    historyEmpty.style.display = 'block';
+    // remove all items except empty
+    Array.from(historyList.children).forEach(c => { if (c !== historyEmpty) c.remove(); });
+    return;
+  }
+  historyEmpty.style.display = 'none';
+
+  // Rebuild list
+  Array.from(historyList.children).forEach(c => { if (c !== historyEmpty) c.remove(); });
+
+  historyItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'history-item' + (item.id === activeHistoryId ? ' active' : '');
+    div.dataset.id = item.id;
+
+    const toneColor = TONE_COLORS[item.tone] || 'transparent';
+    const toneLabelShort = item.tone !== 'none' ? `<span class="history-tone-tag" style="background:${toneColor};color:var(--text)">${item.tone}</span>` : '';
+
+    div.innerHTML = `
+      <button class="history-item-delete" data-id="${item.id}" title="Remove">✕</button>
+      <div class="history-item-langs">
+        <span class="history-lang-tag">${getLangName(item.fromLang)}</span>
+        <span class="history-lang-arrow">→</span>
+        <span class="history-lang-tag">${getLangName(item.toLang)}</span>
+        ${toneLabelShort}
+      </div>
+      <div class="history-item-source">${escapeHtml(item.source)}</div>
+      <div class="history-item-result">${escapeHtml(item.result)}</div>
+      <div class="history-item-time">${timeAgo(item.timestamp)}</div>
+    `;
+
+    div.addEventListener('click', (e) => {
+      if (e.target.classList.contains('history-item-delete') || e.target.dataset.id) return;
+      loadHistoryItem(item);
+    });
+    div.querySelector('.history-item-delete').addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteHistoryItem(item.id);
+    });
+
+    historyList.appendChild(div);
+  });
+}
+
+function loadHistoryItem(item) {
+  activeHistoryId = item.id;
+  inputText.value = item.source;
+  charCount.textContent = item.source.length;
+  outputText.textContent = item.result;
+  outputText.classList.remove('empty');
+  lastTranslation = item.result;
+
+  // Set lang dropdowns
+  fromLang.value = item.fromLang;
+  toLang.value = item.toLang;
+
+  // Set tone
+  selectedTone = item.tone;
+  document.querySelectorAll('.tone-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.tone === item.tone);
+  });
+
+  // Show tone badge
+  if (item.tone !== 'none') {
+    const m = TONE_META[item.tone];
+    toneBadge.textContent = m.label;
+    toneBadge.style.background = m.bg;
+    toneBadge.style.color = m.color;
+    toneBadge.classList.add('visible');
+  } else {
+    toneBadge.classList.remove('visible');
+  }
+
+  backTranslation.classList.remove('visible');
+  pronunciation.classList.remove('visible');
+  detectBadge.classList.remove('visible');
+  hideError();
+
+  renderHistory();
+
+  // Close sidebar on mobile
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('visible');
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── AUDIO ──────────────────────────────────────────────────
+let currentAudio = null, isSpeaking = false;
+speakBtn.addEventListener('click', () => {
+  if (!lastTranslation) return;
+  if (isSpeaking && currentAudio) {
+    currentAudio.pause(); currentAudio = null;
+    speakBtn.classList.remove('speaking'); isSpeaking = false; return;
+  }
+  const lang = GTTS_LANG[toLang.value] || 'en';
+  const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(lastTranslation)}&tl=${lang}&client=gtx&ttsspeed=0.9`;
+  const audio = new Audio(url);
+  currentAudio = audio; isSpeaking = true;
+  speakBtn.classList.add('speaking');
+  audio.play().catch(() => { speakBtn.classList.remove('speaking'); isSpeaking = false; });
+  audio.onended = () => { speakBtn.classList.remove('speaking'); isSpeaking = false; currentAudio = null; };
+  audio.onerror = () => { speakBtn.classList.remove('speaking'); isSpeaking = false; currentAudio = null; };
+});
+
+// ── TONE PILLS ─────────────────────────────────────────────
+document.querySelectorAll('.tone-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.tone-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedTone = pill.dataset.tone;
+  });
+});
+
+// ── MISC CONTROLS ──────────────────────────────────────────
+
+inputText.addEventListener('input', () => { charCount.textContent = inputText.value.length; });
+
+swapBtn.addEventListener('click', () => {
+  const fv = fromLang.value === 'auto' ? 'en' : fromLang.value;
+  const tv = toLang.value;
+  fromLang.value = tv; toLang.value = fv;
+  if (lastTranslation && inputText.value) {
+    const tmp = inputText.value;
+    inputText.value = lastTranslation;
+    charCount.textContent = inputText.value.length;
+    outputText.textContent = tmp;
+    outputText.classList.remove('empty');
+    lastTranslation = tmp;
+  }
+});
+
+clearBtn.addEventListener('click', () => {
+  inputText.value = ''; charCount.textContent = '0';
+  outputText.textContent = 'Translation will appear here…';
+  outputText.classList.add('empty');
+  toneBadge.classList.remove('visible');
+  detectBadge.classList.remove('visible');
+  backTranslation.classList.remove('visible');
+  pronunciation.classList.remove('visible');
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  isSpeaking = false; lastTranslation = ''; hideError();
+  activeHistoryId = null; renderHistory();
+});
+
+copyBtn.addEventListener('click', () => {
+  if (!lastTranslation) return;
+  navigator.clipboard.writeText(lastTranslation).then(() => {
+    copyBtn.classList.add('copied');
+    setTimeout(() => copyBtn.classList.remove('copied'), 1500);
+  });
+});
+
+clearHistoryBtn.addEventListener('click', () => {
+  if (historyItems.length === 0) return;
+  if (confirm('Clear all translation history?')) clearHistory();
+});
+
+historyToggle.addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+  sidebarOverlay.classList.toggle('visible');
+});
+sidebarOverlay.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('visible');
+});
+
+inputText.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') doTranslate(); });
+translateBtn.addEventListener('click', doTranslate);
+
+// ── TRANSLATE ──────────────────────────────────────────────
+async function doTranslate() {
+  const text = inputText.value.trim();
+  if (!text) { showError('Please enter some text to translate.'); return; }
+  hideError();
+  const from = fromLang.value, to = toLang.value;
+  if (from !== 'auto' && from === to) { showError('Source and target languages are the same.'); return; }
+
+  setLoading(true);
+  outputText.innerHTML = '<span style="color:var(--muted);font-style:italic">Translating…</span>';
+  outputText.classList.remove('empty');
+  toneBadge.classList.remove('visible');
+  detectBadge.classList.remove('visible');
+  activeHistoryId = null;
+
+  try {
+    let translated;
+    if (selectedTone === 'none') {
+      translated = await mmTranslate(text, from, to);
+    } else {
+      // Step 1: get English version of source
+      let eng = (from === 'en' || from === 'auto') ? text : await mmTranslate(text, from, 'en');
+      // Step 2: apply tone instantly in JS (no API needed)
+      const toned = applyToneJS(eng, selectedTone);
+      // Step 3: translate toned text to target language
+      if (to !== 'en') outputText.innerHTML = '<span style="color:var(--muted);font-style:italic">Translating…</span>';
+      translated = (to === 'en') ? toned : await mmTranslate(toned, 'en', to);
+    }
+
+    lastTranslation = translated;
+    outputText.textContent = translated;
+    outputText.classList.remove('empty');
+
+    // Pronunciation hint
+    if (toLang.value !== 'en') {
+      pronunciationText.textContent = ROMANIZATION_HINT[toLang.value] || `(tap 🔊 to hear ${getLangFullName(toLang.value)})`;
+      pronunciation.classList.add('visible');
+    } else {
+      pronunciation.classList.remove('visible');
+    }
+
+    if (selectedTone !== 'none') {
+      const m = TONE_META[selectedTone];
+      toneBadge.textContent = m.label;
+      toneBadge.style.background = m.bg;
+      toneBadge.style.color = m.color;
+      toneBadge.classList.add('visible');
+    }
+
+    // Save to history
+    const histEntry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      source: text,
+      result: translated,
+      fromLang: from,
+      toLang: to,
+      tone: selectedTone,
+      timestamp: Date.now(),
+    };
+    addToHistory(histEntry);
+    activeHistoryId = histEntry.id;
+    renderHistory();
+
+    // Back-translation
+    if (to !== 'en') {
+      backTranslation.classList.add('visible');
+      backText.textContent = 'Checking translation accuracy…';
+      backText.classList.add('loading');
+      accuracyBadge.textContent = ''; accuracyBar.style.width = '0%'; accuracyPct.textContent = '';
+      try {
+        const backResult = await mmTranslate(translated, to, 'en');
+        const score = similarityScore(text, backResult);
+        backText.textContent = backResult;
+        backText.classList.remove('loading');
+        const pct = Math.round(score * 100);
+        accuracyPct.textContent = pct + '%';
+        const color = score >= 0.65 ? '#60f0a0' : score >= 0.35 ? '#f0a060' : '#f09090';
+        accuracyBar.style.width = pct + '%';
+        accuracyBar.style.background = color;
+        accuracyBadge.textContent = score >= 0.65 ? '✓ Accurate' : score >= 0.35 ? '~ Close' : '⚠ Drifted';
+        accuracyBadge.className = 'accuracy-badge ' + (score >= 0.65 ? 'accuracy-high' : score >= 0.35 ? 'accuracy-mid' : 'accuracy-low');
+      } catch {
+        backText.textContent = 'Could not load back-translation.';
+        backText.classList.remove('loading');
+      }
+    } else {
+      backTranslation.classList.remove('visible');
+    }
+
+  } catch(err) {
+    console.error('ReWord error:', err);
+    const msg = err.message?.includes('API_KEY_INVALID') || err.message?.includes('400') || err.message?.toLowerCase().includes('api key')
+      ? 'Invalid Gemini API key. Please double-check and try again.'
+      : err.message?.includes('429') || err.message?.toLowerCase().includes('quota')
+      ? 'Rate limit reached. Please wait a moment and try again.'
+      : 'Error: ' + (err.message || 'Unknown error.');
+    showError(msg);
+    outputText.textContent = 'Translation will appear here…';
+    outputText.classList.add('empty');
+  } finally { setLoading(false); }
+}
+
+async function mmTranslate(text, from, to) {
+  const pair = `${from === 'auto' ? 'autodetect' : from}|${to}`;
+  const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}`);
+  if (!r.ok) throw new Error('Network error');
+  const d = await r.json();
+  if (d.responseStatus !== 200) throw new Error(d.responseMessage || 'Error');
+  if (from === 'auto' && d.responseData?.detectedLanguage) {
+    detectedLang.textContent = getLangFullName((d.responseData.detectedLanguage||'').split('-')[0]);
+    detectBadge.classList.add('visible');
+  }
+  return d.responseData.translatedText;
+}
+
+function similarityScore(a, b) {
+  const normalize = s => s.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim();
+  const wordsA = new Set(normalize(a).split(/\s+/));
+  const wordsB = new Set(normalize(b).split(/\s+/));
+  if (!wordsA.size && !wordsB.size) return 1;
+  let overlap = 0;
+  wordsA.forEach(w => { if (wordsB.has(w)) overlap++; });
+  return overlap / Math.max(wordsA.size, wordsB.size);
+}
+
+function setLoading(on) { translateBtn.classList.toggle('loading', on); }
+function showError(m)   { errorMsg.textContent = m; errorMsg.classList.add('visible'); }
+function hideError()    { errorMsg.classList.remove('visible'); }
+
+// ── INIT ───────────────────────────────────────────────────
+loadHistory();
+</script>
+</body>
+</html>
